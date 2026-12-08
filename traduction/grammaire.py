@@ -181,6 +181,7 @@ RAISONS_REGLES = {
     "rgl-agent": "gant après un passif = par (agent)",
     "rgl-cause": "gant ma + verbe = parce que, du fait que (et non « avec mon »)",
     "rgl-part": "'z après une conjonction = particule verbale (ez), pas le pronom « te »",
+    "pe<rgl-ou>": "pe au milieu d'une phrase = ou (pas « quel »)",
     "rgl-les": "o + mutation spirante (t → z, k → c'h, p → f) = pronom objet « les »",
 }
 # verbes de mouvement ou d'état conjugués avec bezañ aux temps composés :
@@ -743,7 +744,8 @@ def mot_a_mot(mots, dico, ignorer, auxiliaires, a_conjuguer, derives=None):
             de = "de " if (k > 0 and forme[:1].isupper()
                            and complement_de_nom(mots, k, ignorer)) else ""
             indice = (derives or {}).get(normaliser(forme).lower())
-            morceaux.append(f"{de}«{forme}» (inconnu" + (f" ; {indice['fr']}" if indice else "") + ")")
+            morceaux.append(f"{de}«{forme}» (inconnu"
+                            + (f" ; {indice['fr']}" if indice and indice["fr"] else "") + ")")
             continue
         e = premieres_etiquettes(analyses)
         if e and e[0] == "num":
@@ -837,9 +839,12 @@ def mot_a_mot(mots, dico, ignorer, auxiliaires, a_conjuguer, derives=None):
                     # précède : Me zo = je suis ; Me, Pêr zo = moi, Pêr, je suis
                     pronom = sujet_avant_zo(mots, k)
                     traits = "présent" + (f", {pronom}" if pronom else "")
-                elif k > 0 and apres_particule_a(mots, k):
+                elif (k > 0 and apres_particule_a(mots, k)
+                      and not any(t in ep for t in ("p1", "p2", "pl"))):
                     # Ar verourien a voe, 3 a voe dilennet : après la particule a, le
-                    # verbe reste au singulier ; le sujet est ce qui précède
+                    # verbe reste au singulier ; le sujet est ce qui précède.
+                    # Un verbe conjugué à une autre personne (Petra a savomp =
+                    # que construisons-NOUS) garde sa personne : elle est le sujet
                     traits = traits_verbe([t for t in ep if t not in ("p1", "p2", "p3", "sg", "pl")])
                 elif (normaliser(forme).lower() == "eo" and sujet[:1] == ["prn"]
                       and PRONOMS.get(personne_nombre(sujet))):
@@ -1200,6 +1205,19 @@ def appliquer_regles(mots, dico):
             analyse = "n'<rgl>"
             dico[analyse] = "le (article)"
             resultat.append((forme, [analyse]))
+        elif (bas == "pe" and k > 0 and mots[k - 1][0] not in PONCTUATION_DEBUT
+              and premieres_etiquettes(mots[k - 1][1])[:1] != ["pr"]
+              and not (premieres_etiquettes(mots[k - 1][1])[:1]
+                       and premieres_etiquettes(mots[k - 1][1])[0] in VERBES_CONJUGUES | {"vblex"}
+                       and "pp" not in premieres_etiquettes(mots[k - 1][1]))
+              and normaliser(mots[k - 1][0]).lower() != "ket"):
+            # pe au milieu d'une phrase, entre deux groupes : « ou » (e kentelioù
+            # noz pe e stummadurioù = en cours du soir ou en formations) ; en
+            # tête de phrase, après une préposition (e pe lec'h) ou après un verbe
+            # (question indirecte : ne ouzon ket pe da vont) : « quel »
+            analyse = "pe<rgl-ou>"
+            dico[analyse] = "ou (conjonction)"
+            resultat.append((forme, [analyse]))
         elif normaliser(forme).lower() == "hini" and etiquettes[:1] != ["prn"]:
             # an hini, d'an hini, hini kreñv : pronom « celui, celle »
             analyse = "hini<rgl>"
@@ -1230,7 +1248,14 @@ SENS_CHOISIS = {"n", "adj", "adv"}
 # sens absents du dictionnaire d'Apertium, ajoutés comme autre sens possible
 SENS_ABSENTS = {"gwer<adj>": "verre (nom)",
                 "porzh<n>": "cour (d'école, de ferme)",
-                "merc'h<n>": "femme", "merc’h<n>": "femme"}
+                "merc'h<n>": "femme", "merc’h<n>": "femme",
+                # verbes et noms courants dont Apertium ne donne que le premier sens
+                "sevel<vblex>": "construire / élever / bâtir",
+                "treiñ<vblex>": "traduire",
+                "kas<vblex>": "mener / conduire (kaset gant = mené par)",
+                "kevredigezh<n>": "association",
+                "deskard<n>": "apprenant",
+                "stank<adj>": "intensif (stummadur stank = formation intensive)"}
 
 
 def ajouter_autres_sens(choisies, toutes):
@@ -1494,6 +1519,11 @@ def constructions_courantes(mots, dico):
     return resultat
 
 
+# mots interrogatifs en tête de phrase : la phrase est une question
+MOTS_INTERROGATIFS = {"petra", "piv", "perak", "pelec'h", "penaos", "pegoulz",
+                      "peseurt", "pegement", "pet", "pehini", "pere"}
+
+
 def notes_constructions(mots):
     """Notes pour Gemma sur les tours repérés par constructions_courantes et
     par les expressions « n'eo ket nemet », « 'zo 'tont »."""
@@ -1524,6 +1554,13 @@ def notes_constructions(mots):
              "« 'zo » placé après un nom n'est pas le verbe être : nom + 'zo = « certains » "
              "(kanaouennoù 'zo = certaines chansons) ; durée + 'zo = « il y a » "
              "(ur bloaz 'zo = il y a un an).")
+    if mots and normaliser(mots[0][0]).lower() in MOTS_INTERROGATIFS:
+        note("QUESTION : la phrase commence par un mot interrogatif.",
+             "La phrase commence par un mot interrogatif (petra = que / quoi, piv = qui, "
+             "perak = pourquoi, pelec'h = où, penaos = comment, pegoulz = quand…) : "
+             "c'est une question, à traduire par une question française, même sans "
+             "point d'interrogation (Petra a savomp = Que construisons-nous ? ; "
+             "Piv omp = Qui sommes-nous ?).")
     if sum(1 for f, _ in mots if normaliser(f).lower() == "pe") >= 2:
         note("« pe … pe » : ou … ou.",
              "« pe … pe » = « ou … ou », « soit … soit » (e galleg pe e brezhoneg = "
@@ -1819,7 +1856,11 @@ def analyse_complete(textes, automorf, autobil, complements=None, toponymes=None
         derives[mot] = {
             "br": f"DÉRIVÉ probable de « {base} » ({cat})" + (f" -> {sens}" if sens else "")
                   + f" ; {affixes_fr}",
-            "fr": "sens probable : " + paraphrase(sens.split(",")[0].strip() if sens else base, affixes),
+            # avec deux affixes ou plus, la paraphrase devient fantaisiste
+            # (lemmatekaat -> « devenir ou rendre qui a beaucoup de aigu ») et
+            # Gemma la suivait : on ne donne alors aucun sens deviné
+            "fr": ("sens probable : " + paraphrase(sens.split(",")[0].strip() if sens else base, affixes)
+                   if sum(1 for a in affixes if not a.startswith("mutation")) <= 1 else ""),
             "pp": bool(affixes) and affixes[-1].startswith("-et "),
         }
     resultats = []
@@ -1892,8 +1933,10 @@ LEGENDE_MOT_A_MOT = (
     "Chaque document est une phrase bretonne que tu ne vois pas, donnée sous trois "
     "formes : un « Mot à mot » français fiable, établi par un analyseur (entre "
     "crochets : temps, personne, nombre ; « inconnu » = mot absent du dictionnaire : "
-    "s'il est suivi d'un « sens probable », traduis-le d'après ce sens, sinon "
-    "garde-le tel quel), une "
+    "si un exemple de la mémoire de traduction contient ce mot, reprends sa traduction ; "
+    "un « sens probable » n'est qu'une hypothèse tirée de la forme du mot, souvent "
+    "fausse : ne la retiens que si elle s'accorde avec le reste de la phrase ; "
+    "sinon garde le mot tel quel), une "
     "« Traduction automatique » souvent maladroite, et des « Notes » à respecter."
 )
 

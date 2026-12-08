@@ -190,6 +190,9 @@ def cmd_fiche(args, automorf):
 RE_ABREVIATION = re.compile(r"[(\"«“]?(?:[^\W\d_]\.){2,}[,;:)\"»”]?")
 # abréviations courantes, développées avant l'analyse (Apertium ne les connaît pas)
 ABREVIATIONS = {"d.l.e.": "da lavarout eo", "h.a.": "hag all"}
+# adresse électronique ou web : ses points ne sont ni des syllabes séparées ni
+# des fins de phrase (prouarch@anakeyn.com, www.anakeyn.com, https://…)
+RE_ADRESSE = re.compile(r"\S+@\S+\.\S+|https?://\S+|www\.\S+")
 
 
 def developper_abreviation(mot):
@@ -211,7 +214,9 @@ def cmd_phrase(args, automorf):
     # (point suivi d'une minuscule) ; mais « daol-gont.Bras » = espace oublié
     # après le point : daol-gont. Bras
     # sauf dans une abréviation faite de lettres isolées : d.l.e., h.a.
-    lignes = [" ".join(developper_abreviation(m) if RE_ABREVIATION.fullmatch(m)
+    # et jamais dans une adresse électronique ou web : prouarch@anakeyn.com
+    lignes = [" ".join(m if RE_ADRESSE.search(m)
+                       else developper_abreviation(m) if RE_ABREVIATION.fullmatch(m)
                        else re.sub(r"(?<=[^\W\d_])\.(?=[a-zà-öø-ÿ])", "", m)
                        for m in l.split(" ")) for l in lignes]
     lignes = [re.sub(r"(?<=[a-zà-öø-ÿ])\.(?=[A-ZÀ-ÖØ-Þ])", ". ", l) for l in lignes]
