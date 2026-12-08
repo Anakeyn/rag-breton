@@ -451,7 +451,9 @@ def analyses_desambiguisees(textes, automorf):
     for texte in textes:                        # une phrase par appel : ~0,2 s chacune
         sortie = subprocess.run(
             ["bash", "-c", "set -o pipefail; " + commande],
-            input=CARACTERES_RESERVES.sub(r"\\\1", normaliser(texte)).encode("utf-8"),
+            # saut de ligne final : sans lui, la chaîne perdait le dernier mot
+            # d'une phrase sans ponctuation finale (« Perak Lingua Loci »)
+            input=(CARACTERES_RESERVES.sub(r"\\\1", normaliser(texte)) + "\n").encode("utf-8"),
             capture_output=True, check=True, timeout=60,
         ).stdout.decode("utf-8")
         mots = []
