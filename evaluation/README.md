@@ -1,0 +1,96 @@
+# Évaluation des traducteurs breton → français
+
+Ce dossier contient les scripts qui ont servi à comparer rag-breton à d'autres traducteurs breton → français. Ils fonctionnent pour n'importe quel texte de test, à condition d'avoir une traduction humaine de référence, alignée ligne à ligne avec le breton.
+
+**Aucun corpus ni aucune traduction n'est inclus** : chacun télécharge les textes à leur source (voir « Textes de test »).
+
+## Les scripts
+
+| Script | Rôle | Environnement |
+|---|---|---|
+| `echantillon_kenstur.py` | tire un échantillon fixe des phrases d'ARBRES (corpus Kenstur ou fichiers Autogramm), après avoir écarté les annotations, les doublons, les lignes de plusieurs phrases et les phrases déjà présentes dans l'index du RAG | celui de rag-breton |
+| `traduire_m2m100.py` | traduit un fichier ligne à ligne avec un modèle m2m100 de Hugging Face (Grobol ou Kellag) | un environnement avec `transformers` et `torch` |
+| `scores_traductions.py` | calcule chrF et BLEU (sacrebleu), leur intervalle de confiance à 95 %, la part des traductions identiques à la référence et, en option, le chrF par dialecte | celui de rag-breton, avec `pip install sacrebleu` |
+
+Les commandes se lancent depuis le dossier du projet.
+
+## Le déroulement
+
+**1. Tirer l'échantillon** (une seule fois, puis ne plus y toucher) :
+
+```bash
+python3 evaluation/echantillon_kenstur.py ~/Documents/autogramm/bretonconlls -n 200 --sortie tests/Autogramm
+```
+
+La graine est fixée (20261209) : avec le même corpus et le même index, on retrouve le même échantillon. Le script écrit `echantillon.tsv`, `kenstur_br.txt` (à traduire), `kenstur_fr.txt` (la référence), `recouvrements.tsv` et `rapport.txt`.
+
+**2. Traduire avec chaque outil**, en gardant une traduction par ligne :
+
+```bash
+# rag-breton
+python3 rag_breton.py phrase "$(cat tests/Autogramm/kenstur_br.txt)" --une-par-une --sortie tests/Autogramm/rag.tsv
+# Apertium seul
+apertium -u br-fr < tests/Autogramm/kenstur_br.txt > tests/Autogramm/apertium.txt
+# Grobol et Kellag
+python3 evaluation/traduire_m2m100.py lgrobol/m2m100_418M_br_fr tests/Autogramm/kenstur_br.txt tests/Autogramm/grobol.txt
+python3 evaluation/traduire_m2m100.py amurienne/kellag-m2m100 tests/Autogramm/kenstur_br.txt tests/Autogramm/kellag.txt
+```
+
+Le traducteur de l'Office public (en ligne) limite chaque envoi à 5 000 caractères : on lui donne le texte par morceaux, coupés entre deux lignes.
+
+**3. Calculer les scores :**
+
+```bash
+python3 evaluation/scores_traductions.py --dialectes tests/Autogramm/echantillon.tsv tests/Autogramm/kenstur_fr.txt \
+  "RAG hybride=tests/Autogramm/rag.tsv" "Office public=tests/Autogramm/office.txt" \
+  Grobol=tests/Autogramm/grobol.txt Kellag=tests/Autogramm/kellag.txt Apertium=tests/Autogramm/apertium.txt
+```
+
+## Textes de test
+
+| Texte | Nature | Licence | Source |
+|---|---|---|---|
+| *Kontañ kaoz* (Rivalin et Jouitteau, 2025) | texte suivi, avec sa traduction ; 171 lignes évaluées (extraits 1 à 4) | CC BY 4.0 | (lien à compléter) |
+| Phrases d'ARBRES, via Autogramm | phrases isolées tirées des gloses de la wikigrammaire ARBRES, de tous les dialectes ; 12 301 phrases, échantillon de 200 | CC BY-NC-SA (wiki ARBRES) | [github.com/Autogramm/Breton](https://github.com/Autogramm/Breton), dossier `bretonconlls` |
+| ARBRES Kenstur (Grobol et Jouitteau, 2024) | le corpus publié tiré des mêmes gloses, environ 5 000 paires | fiche : CC BY-SA 4.0 ; source : CC BY-NC-SA | [huggingface.co/datasets/lgrobol/ARBRES-Kenstur](https://huggingface.co/datasets/lgrobol/ARBRES-Kenstur) (accès sur demande) |
+
+Pour récupérer seulement les fichiers utiles d'Autogramm (environ 18 Mo au lieu de 370) :
+
+```bash
+git clone --depth 1 --filter=blob:none --sparse https://github.com/Autogramm/Breton.git ~/Documents/autogramm
+(cd ~/Documents/autogramm && git sparse-checkout set bretonconlls)
+```
+
+## Résultats (décembre 2026)
+
+chrF, calculé avec sacrebleu, de 0 à 100 :
+
+| Outil | *Kontañ kaoz* (171 lignes) | ARBRES (200 phrases) | Phrases identiques à la référence (ARBRES) |
+|---|---|---|---|
+| Office public | 69,0 | 58,4 | 13 % |
+| rag-breton | 58,9 | 43,5 | 4 % |
+| Grobol | 52,7 | 54,7 | 15 % |
+| Apertium seul | 52,4 | 37,7 | 1 % |
+| Kellag | 50,0 | 97,0 | 96 % |
+
+**Attention : Kellag et Grobol ont été entraînés sur les phrases d'ARBRES.** Leurs scores sur ce test ne sont pas comparables à ceux des autres outils. Kellag en reproduit 96 % mot pour mot ; Grobol est le seul outil à progresser d'un test à l'autre. Sur *Kontañ kaoz*, qu'aucun des deux n'avait vu, ils sont au niveau d'Apertium seul.
+
+Deux autres réserves :
+- sur *Kontañ kaoz*, `complements.tsv` avait été établi à partir du même texte, et les traductions de rag-breton datent de novembre 2026 ;
+- les références d'ARBRES sont des traductions de linguistes, assez littérales, que chrF et BLEU favorisent.
+
+Le détail et l'analyse sont dans les articles du blog d'Anakeyn.
+
+## Licence
+
+Scripts : **GPL-3.0-or-later**, © 2026 Anakeyn – Pierre Rouarch, comme le reste du dépôt.
+
+## Sources
+
+- Loïc Grobol et Mélanie Jouitteau (2024), *ARBRES Kenstur: a Breton-French Parallel Corpus Rooted in Field Linguistics*, LREC-COLING 2024, p. 1466-1471. [aclanthology.org/2024.lrec-main.130](https://aclanthology.org/2024.lrec-main.130)
+- Mélanie Jouitteau (éd.), *ARBRES, wikigrammaire des dialectes du breton et centre de ressources pour son étude linguistique formelle*, IKER, CNRS. [arbres.iker.cnrs.fr](https://arbres.iker.cnrs.fr)
+- Projet Autogramm, [github.com/Autogramm/Breton](https://github.com/Autogramm/Breton).
+- Maja Popović (2015), *chrF: character n-gram F-score for automatic MT evaluation*, WMT 2015.
+- Kishore Papineni et al. (2002), *BLEU: a Method for Automatic Evaluation of Machine Translation*, ACL 2002.
+- Matt Post (2018), *A Call for Clarity in Reporting BLEU Scores*, WMT 2018 (sacrebleu).
+- Modèles comparés : [lgrobol/m2m100_418M_br_fr](https://huggingface.co/lgrobol/m2m100_418M_br_fr), [amurienne/kellag-m2m100](https://huggingface.co/amurienne/kellag-m2m100).
