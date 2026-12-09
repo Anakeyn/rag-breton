@@ -201,6 +201,8 @@ N'hésitez pas à faire vos propres comparaisons :
 
 Il existe aussi des traducteurs en ligne, comme celui de l'[Office public de la langue bretonne](https://niverel.brezhoneg.bzh/fr/troer/) ou celui d'[Apertium](https://www.apertium.org/index.fra.html#?dir=bre-fra) (breton → français seulement, le même moteur que celui utilisé ici pour l'analyse), mais le texte à traduire est alors envoyé sur leurs serveurs.
 
+Nous avons comparé plusieurs de ces outils : les scripts et les résultats sont dans [evaluation/](evaluation/).
+
 ## Projet lié
 
 [Apertium2iramuteq-breton](https://github.com/Anakeyn/Apertium2iramuteq-breton) : un dictionnaire breton pour le logiciel d'analyse de textes IRaMuTeQ, tiré lui aussi d'Apertium.
