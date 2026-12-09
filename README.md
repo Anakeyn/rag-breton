@@ -220,3 +220,4 @@ Apertium et apertium-br-fr (GPL 2), LM Studio, Gemma 4 (Apache 2.0) et bge-m3 (M
 - Office public de la langue bretonne : [breton-french-corpus](https://github.com/Ofis-publik-ar-brezhoneg/breton-french-corpus) (CC BY 4.0), [données libres](https://www.fr.brezhoneg.bzh/212-donnees-libres-de-droits.htm) (ODbL).
 - Tatoeba, via OPUS : J. Tiedemann (2012), *Parallel Data, Tools and Interfaces in OPUS*, LREC'12.
 - [Apertium](https://www.apertium.org) et [apertium-br-fr](https://github.com/apertium/apertium-br-fr).
+- Yann-Bêr Rivalin et Mélanie Jouitteau (2026), *Kontan-kaoz* [jeu de données], Zenodo. [doi.org/10.5281/zenodo.18220727](https://doi.org/10.5281/zenodo.18220727)
