@@ -50,7 +50,7 @@ python3 evaluation/scores_traductions.py --dialectes tests/Autogramm/echantillon
 
 | Texte | Nature | Licence | Source |
 |---|---|---|---|
-| *Kontañ kaoz* (Rivalin et Jouitteau, 2025) | texte suivi, avec sa traduction ; 171 lignes évaluées (extraits 1 à 4) | CC BY 4.0 | (lien à compléter) |
+| *Kontañ kaoz* (Rivalin et Jouitteau, 2026) | texte suivi, avec sa traduction ; 171 lignes évaluées (extraits 1 à 4) | CC BY 4.0 | [huggingface.co/datasets/Bretagne/Kontan_kaoz](https://huggingface.co/datasets/Bretagne/Kontan_kaoz) ; DOI [10.5281/zenodo.18220727](https://doi.org/10.5281/zenodo.18220727) |
 | Phrases d'ARBRES, via Autogramm | phrases isolées tirées des gloses de la wikigrammaire ARBRES, de tous les dialectes ; 12 301 phrases, échantillon de 200 | CC BY-NC-SA (wiki ARBRES) | [github.com/Autogramm/Breton](https://github.com/Autogramm/Breton), dossier `bretonconlls` |
 | ARBRES Kenstur (Grobol et Jouitteau, 2024) | le corpus publié tiré des mêmes gloses, environ 5 000 paires | fiche : CC BY-SA 4.0 ; source : CC BY-NC-SA | [huggingface.co/datasets/lgrobol/ARBRES-Kenstur](https://huggingface.co/datasets/lgrobol/ARBRES-Kenstur) (accès sur demande) |
 
