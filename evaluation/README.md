@@ -11,6 +11,7 @@ Ce dossier contient les scripts qui ont servi à comparer rag-breton à d'autres
 | `echantillon_kenstur.py` | tire un échantillon fixe des phrases d'ARBRES (corpus Kenstur ou fichiers Autogramm), après avoir écarté les annotations, les doublons, les lignes de plusieurs phrases et les phrases déjà présentes dans l'index du RAG | celui de rag-breton |
 | `traduire_m2m100.py` | traduit un fichier ligne à ligne avec un modèle m2m100 de Hugging Face (Grobol ou Kellag) | un environnement avec `transformers` et `torch` |
 | `scores_traductions.py` | calcule chrF et BLEU (sacrebleu), leur intervalle de confiance à 95 %, la part des traductions identiques à la référence et, en option, le chrF par dialecte | celui de rag-breton, avec `pip install sacrebleu` |
+| `phrases_identiques.py` | liste, pour chaque outil, les traductions identiques à la référence avec leur longueur, pour repérer un outil qui aurait vu les phrases du test à l'entraînement | celui de rag-breton |
 
 Les commandes se lancent depuis le dossier du projet.
 
