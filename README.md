@@ -3,12 +3,13 @@
 Rag-breton est un traducteur **breton → français** qui tourne entièrement en local, sans envoyer de texte sur Internet. Il a été testé sur un ordinateur portable de 2017 doté de 32 Go de mémoire.
 
 
-Il associe deux outils libres :
+Pour chaque phrase à traduire, il fonctionne en trois étapes :
 
-- **[Apertium](https://www.apertium.org)**, un traducteur à base de règles, analyse le breton : il ramène chaque mot à son lemme en défaisant les mutations (*vorlu* → *morlu*), donne sa catégorie, son temps et sa personne, puis établit un mot à mot français ;
-- **Gemma 4 26B A4B**, un modèle de langue à poids ouverts servi par [LM Studio](https://lmstudio.ai), rédige à partir de ce mot à mot une phrase en bon français. Gemma ne voit jamais le breton.
+1. **[Apertium](https://www.apertium.org)**, un traducteur libre à base de règles, analyse le breton : il ramène chaque mot à son lemme en défaisant les mutations (*vorlu* → *morlu*), donne sa catégorie, son temps et sa personne, puis établit un mot à mot français. Il fournit aussi sa propre traduction, obtenue par ses règles.
+2. Avec l'option `--memoire`, le système cherche dans une **mémoire de traduction** (des phrases bretonnes déjà traduites par des humains) celles qui ressemblent le plus à la phrase à traduire : classement BM25 sur les lemmes d'Apertium, puis filtre par l'indice de Jaccard. Au plus deux exemples sont retenus.
+3. **Gemma 4 26B A4B**, un modèle de langue à poids ouverts servi par [LM Studio](https://lmstudio.ai), reçoit le mot à mot, la traduction d'Apertium et ces exemples, et rédige une phrase en bon français. Gemma ne voit jamais le breton.
 
-Le système fonctionne aussi en **RAG hybride** (*Retrieval-Augmented Generation*) sur un corpus d'environ 400 000 phrases bretonnes. Il fait une recherche par les mots (BM25 sur les lemmes d'Apertium) et une recherche par le sens (vecteurs [bge-m3](https://huggingface.co/BAAI/bge-m3)), fusionnées par *Reciprocal Rank Fusion*. Il sert à chercher dans le corpus, à expliquer un mot, ou à donner à Gemma des phrases déjà traduites par des humains comme exemples (option `--memoire`).
+Pour chercher dans le corpus (environ 400 000 phrases bretonnes) ou expliquer un mot, le système fait une **recherche hybride** : par les mots (BM25 sur les lemmes d'Apertium) et par le sens (similarité cosinus entre vecteurs [bge-m3](https://huggingface.co/BAAI/bge-m3)), fusionnées par *Reciprocal Rank Fusion*.
 
 Le fonctionnement est expliqué en détail dans l'article [Traduire le breton en local : Apertium, Gemma 4 et un RAG hybride](https://www.anakeyn.com/2026/11/26/traduire-le-breton-en-local-apertium-gemma-4-et-un-rag-hybride/), sur le blog d'Anakeyn.
 
