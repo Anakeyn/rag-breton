@@ -189,6 +189,7 @@ commun/                     paramètres, appels à Apertium, vecteurs bge-m3
 preparation/                lecture des corpus, écriture de l'index, données de l'Office
 traduction/                 règles de grammaire, recherche, mémoire, prompts de Gemma, fiches
 outils/complements/         enrichir complements.tsv et variantes.tsv
+evaluation/                 scripts de comparaison des traducteurs
 ```
 
 Les règles de grammaire sont dans `traduction/grammaire.py`, les prompts de Gemma dans `traduction/gemma.py`, les paramètres par défaut (adresse de LM Studio, modèle d'embedding) dans `commun/config.py`.
