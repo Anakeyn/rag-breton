@@ -106,7 +106,9 @@ def main():
         ligne = (f"{nom:<16}{chrf:>7.1f}  [{dist_c[bas]:.1f} – {dist_c[haut]:.1f}]".ljust(36)
                  + f"{bleu:>7.1f}  [{dist_b[bas]:.1f} – {dist_b[haut]:.1f}]".ljust(23)
                  + f"{ident:>10.0%}")
-        print(ligne.replace(".", ","))
+        # virgule décimale dans les nombres seulement, pas dans le nom de l'outil
+        print(f"{nom:<16}" + ligne[16:].replace(".", ",") if len(nom) <= 16
+              else nom + " " + ligne[len(nom):].replace(".", ","))
 
     if dialectes:
         if len(dialectes) != len(ref):
