@@ -1,5 +1,7 @@
 # Évaluation des traducteurs breton → français
 
+*[English version](README-en.md)*
+
 Ce dossier contient les scripts qui ont servi à comparer rag-breton à d'autres traducteurs breton → français. Ils fonctionnent pour n'importe quel texte de test, à condition d'avoir une traduction humaine de référence, alignée ligne à ligne avec le breton.
 
 **Aucun corpus ni aucune traduction n'est inclus** : chacun télécharge les textes à leur source (voir « Textes de test »).
@@ -43,10 +45,29 @@ Le traducteur de l'Office public (en ligne) limite chaque envoi à 5 000 caract�
 
 **3. Calculer les scores :**
 
+Si la fiche du RAG a été découpée en phrases (une ligne de départ peut alors en donner plusieurs), `realigner_fiche.py` la recolle d'abord ligne à ligne.
+
 ```bash
 python3 evaluation/scores_traductions.py --dialectes tests/Autogramm/echantillon.tsv tests/Autogramm/kenstur_fr.txt \
   "RAG hybride=tests/Autogramm/rag.tsv" "Office public=tests/Autogramm/office.txt" \
   Grobol=tests/Autogramm/grobol.txt Kellag=tests/Autogramm/kellag.txt Apertium=tests/Autogramm/apertium.txt
+```
+
+**4. Mesurer le sens** (COMET et cosinus bge-m3), dans l'environnement `venv-comet`, LM Studio démarré avec bge-m3 :
+
+```bash
+source ~/venv-comet/bin/activate
+python3 evaluation/scores_sens.py tests/Autogramm/kenstur_fr.txt --source tests/Autogramm/kenstur_br.txt \
+  "RAG hybride=tests/Autogramm/rag.tsv" "Office public=tests/Autogramm/office.txt" \
+  Grobol=tests/Autogramm/grobol.txt Kellag=tests/Autogramm/kellag.txt Apertium=tests/Autogramm/apertium.txt
+```
+
+Installation de cet environnement (COMET demande Python 3.12 et numpy 1) :
+
+```bash
+uv venv --python 3.12 ~/venv-comet && source ~/venv-comet/bin/activate
+uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+uv pip install unbabel-comet requests "setuptools<81"
 ```
 
 ## Textes de test
@@ -66,20 +87,35 @@ git clone --depth 1 --filter=blob:none --sparse https://github.com/Autogramm/Bre
 
 ## Résultats (décembre 2026)
 
-chrF, calculé avec sacrebleu, de 0 à 100 :
+chrF et BLEU calculés avec sacrebleu ; COMET (wmt22-comet-da) et cosinus bge-m3 calculés avec `scores_sens.py` ; tous de 0 à 100.
 
-| Outil | *Kontañ kaoz* (171 lignes) | ARBRES (200 phrases) | Phrases identiques à la référence (ARBRES) |
-|---|---|---|---|
-| Office public | 69,0 | 58,4 | 13 % |
-| rag-breton | 58,9 | 43,5 | 4 % |
-| Grobol | 52,7 | 54,7 | 15 % |
-| Apertium seul | 52,4 | 37,7 | 1 % |
-| Kellag | 50,0 | 97,0 | 96 % |
+*Kontañ kaoz* (171 lignes) :
 
-**Attention : Kellag et Grobol ont été entraînés sur les phrases d'ARBRES.** Leurs scores sur ce test ne sont pas comparables à ceux des autres outils. Kellag en reproduit 96 % mot pour mot ; Grobol est le seul outil à progresser d'un test à l'autre. Sur *Kontañ kaoz*, qu'aucun des deux n'avait vu, ils sont au niveau d'Apertium seul.
+| Outil | chrF | BLEU | COMET | Cosinus |
+|---|---|---|---|---|
+| Office public | 69,0 | 48,2 | 80,7 | 91,6 |
+| rag-breton, par lots de 5 | 60,3 | 34,0 | 73,8 | 88,6 |
+| rag-breton, une phrase à la fois | 59,7 | 33,0 | 73,3 | 88,0 |
+| Kellag | 50,0 | 24,6 | 69,0 | 83,4 |
+| Grobol | 52,7 | 25,8 | 67,5 | 84,3 |
+| Apertium seul | 52,4 | 22,1 | 59,2 | 84,2 |
+
+ARBRES (200 phrases) :
+
+| Outil | chrF | BLEU | COMET | Cosinus | Phrases identiques à la référence |
+|---|---|---|---|---|---|
+| Kellag | 97,0 | 92,8 | 94,9 | 99,4 | 96 % |
+| Office public | 58,4 | 36,4 | 70,8 | 87,6 | 13 % |
+| Grobol | 54,7 | 36,7 | 64,4 | 84,1 | 15 % |
+| rag-breton | 43,5 | 18,7 | 55,7 | 77,0 | 4 % |
+| Apertium seul | 37,7 | 10,8 | 47,5 | 74,6 | 1 % |
+
+**Attention : Kellag et Grobol ont été entraînés sur les phrases d'ARBRES.** Leurs scores sur ce test ne sont pas comparables à ceux des autres outils. Kellag en reproduit 96 % mot pour mot, et toutes les mesures, COMET compris, s'y laissent prendre ; Grobol est le seul outil à progresser d'un test à l'autre en chrF. Sur *Kontañ kaoz*, qu'aucun des deux n'avait vu, ils sont proches d'Apertium seul en chrF, mais nettement au-dessus en COMET.
+
+Les quatre mesures donnent le même classement pour les autres outils. COMET fait mieux voir l'apport de Gemma : rag-breton gagne 14,1 points de COMET sur Apertium seul pour *Kontañ kaoz* et 8,2 pour ARBRES (7,3 et 5,8 points de chrF).
 
 Deux autres réserves :
-- sur *Kontañ kaoz*, `complements.tsv` avait été établi à partir du même texte, et les traductions de rag-breton datent de novembre 2026 ;
+- sur *Kontañ kaoz*, `complements.tsv` avait été établi en partie à partir du même texte ;
 - les références d'ARBRES sont des traductions de linguistes, assez littérales, que chrF et BLEU favorisent.
 
 Le détail et l'analyse sont dans les articles du blog d'Anakeyn.
@@ -96,4 +132,6 @@ Scripts : **GPL-3.0-or-later**, © 2026 Anakeyn – Pierre Rouarch, comme le res
 - Maja Popović (2015), *chrF: character n-gram F-score for automatic MT evaluation*, WMT 2015.
 - Kishore Papineni et al. (2002), *BLEU: a Method for Automatic Evaluation of Machine Translation*, ACL 2002.
 - Matt Post (2018), *A Call for Clarity in Reporting BLEU Scores*, WMT 2018 (sacrebleu).
+- Ricardo Rei et al. (2022), *COMET-22: Unbabel-IST 2022 Submission for the Metrics Shared Task*, WMT 2022. Modèle [Unbabel/wmt22-comet-da](https://huggingface.co/Unbabel/wmt22-comet-da).
+- Jianlv Chen et al. (2024), *BGE M3-Embedding: Multi-Lingual, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation*, arXiv:2402.03216. Modèle [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3).
 - Modèles comparés : [lgrobol/m2m100_418M_br_fr](https://huggingface.co/lgrobol/m2m100_418M_br_fr), [amurienne/kellag-m2m100](https://huggingface.co/amurienne/kellag-m2m100).
