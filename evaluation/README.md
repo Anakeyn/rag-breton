@@ -12,6 +12,7 @@ Ce dossier contient les scripts qui ont servi à comparer rag-breton à d'autres
 | `traduire_m2m100.py` | traduit un fichier ligne à ligne avec un modèle m2m100 de Hugging Face (Grobol ou Kellag) | un environnement avec `transformers` et `torch` |
 | `scores_traductions.py` | calcule chrF et BLEU (sacrebleu), leur intervalle de confiance à 95 %, la part des traductions identiques à la référence et, en option, le chrF par dialecte | celui de rag-breton, avec `pip install sacrebleu` |
 | `phrases_identiques.py` | liste, pour chaque outil, les traductions identiques à la référence avec leur longueur, pour repérer un outil qui aurait vu les phrases du test à l'entraînement | celui de rag-breton |
+| `scores_sens.py` | calcule deux mesures du sens : COMET (modèle Unbabel/wmt22-comet-da) et le cosinus entre vecteurs bge-m3 de la traduction et de la référence, avec leur intervalle à 95 % | environnement à part en Python 3.12 (`uv venv --python 3.12 ~/venv-comet`), avec `unbabel-comet requests "setuptools<81"` ; LM Studio avec bge-m3 pour le cosinus |
 
 Les commandes se lancent depuis le dossier du projet.
 
